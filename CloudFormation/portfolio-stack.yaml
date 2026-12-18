@@ -1,0 +1,82 @@
+
+AWSTemplateFormatVersion: '2010-09-09'
+
+Description: Deploy Parangat Portfolio using Docker on AWS EC2
+
+Parameters:
+
+  AmiId:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64
+    Description: Latest Amazon Linux 2023 AMI
+
+Resources:
+
+  PortfolioSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Allow SSH and HTTP access
+      VpcId: vpc-01265b8da79d47ec4
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 22
+          ToPort: 22
+          CidrIp: 27.34.64.202/32
+
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          CidrIp: 0.0.0.0/0
+
+  PortfolioEC2:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !Ref AmiId
+      InstanceType: t2.micro
+      KeyName: parangat-portfolio-key
+
+      NetworkInterfaces:
+        - AssociatePublicIpAddress: true
+          DeviceIndex: '0'
+          SubnetId: subnet-0fc03faad7dff691d
+          GroupSet:
+            - !Ref PortfolioSecurityGroup
+
+      Tags:
+        - Key: Name
+          Value: Parangat-Portfolio-EC2
+
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          set -eux
+
+          dnf update -y
+          dnf install -y docker git
+
+          systemctl enable docker
+          systemctl start docker
+
+          cd /home/ec2-user
+
+          git clone https://github.com/Parangat1/Parangat_Portfolio.git
+
+          cd Parangat_Portfolio
+
+          docker build -t parangat-portfolio .
+
+          docker run -d \
+            --name portfolio-container \
+            -p 80:80 \
+            --restart unless-stopped \
+            parangat-portfolio
+
+Outputs:
+
+  PortfolioPublicIP:
+    Description: Public IP address of your portfolio EC2 instance
+    Value: !GetAtt PortfolioEC2.PublicIp
+
+  PortfolioWebsite:
+    Description: Public URL of your portfolio
+    Value: !Sub 'http://${PortfolioEC2.PublicIp}'
