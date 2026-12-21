@@ -1,0 +1,26 @@
+name: Deploy Portfolio
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+
+    steps:
+      - name: Checkout latest code
+        uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: sudo docker build -t parangat-portfolio .
+
+      - name: Stop existing container
+        run: sudo docker rm -f portfolio-container || true
+
+      - name: Start updated portfolio
+        run: sudo docker run -d --name portfolio-container -p 80:80 --restart unless-stopped parangat-portfolio
