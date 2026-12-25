@@ -32,4 +32,3 @@ jobs:
 
       - name: Start updated portfolio
         run: sudo docker run -d --name portfolio-container -p 80:80 --restart unless-stopped parangat-portfolio
-```
