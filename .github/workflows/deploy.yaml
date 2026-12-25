@@ -1,4 +1,5 @@
-﻿name: Deploy Portfolio
+﻿```yaml
+name: Deploy Portfolio
 
 on:
   push:
@@ -15,6 +16,14 @@ jobs:
     steps:
       - name: Checkout latest code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: SonarQube Code Analysis
+        uses: SonarSource/sonarqube-scan-action@v4
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
 
       - name: Build Docker image
         run: sudo docker build -t parangat-portfolio .
@@ -24,3 +33,4 @@ jobs:
 
       - name: Start updated portfolio
         run: sudo docker run -d --name portfolio-container -p 80:80 --restart unless-stopped parangat-portfolio
+```
